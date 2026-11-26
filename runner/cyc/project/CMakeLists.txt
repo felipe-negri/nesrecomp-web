@@ -22,3 +22,14 @@ nesrecomp_add_cycle_game(nes_game ROM "${NESRECOMP_ROM}"
     GAME_CONFIG "${NESRECOMP_GAME_CONFIG}" SEED_FILE "${NESRECOMP_CYCLE_SEEDS}"
     CAPTURE_FILE "${NESRECOMP_CYCLE_CAPTURES}"
     RECOMPILER "${NESRECOMP_HOST_COMPILER}" BIOS "${NESRECOMP_FDS_BIOS}" ${options})
+if(EMSCRIPTEN)
+    # Web build (runner/web): one page, the ROM preloaded as /game.nes, saves in IndexedDB.
+    # Only the frame wait sleeps; nothing called through a pointer may suspend.
+    set(web "${CMAKE_CURRENT_LIST_DIR}/../../web")
+    set_target_properties(nes_game PROPERTIES SUFFIX ".html")
+    target_link_options(nes_game PRIVATE -sASYNCIFY -sASYNCIFY_IGNORE_INDIRECT -sALLOW_MEMORY_GROWTH
+        -sINITIAL_MEMORY=64MB -sSTACK_SIZE=1MB -sEXIT_RUNTIME=0 -lidbfs.js -sFORCE_FILESYSTEM
+        "--pre-js=${web}/pre.js" "--shell-file=${web}/shell.html"
+        "--preload-file=${NESRECOMP_ROM}@/game.nes" "SHELL:-sENVIRONMENT=web")
+    set_property(TARGET nes_game APPEND PROPERTY LINK_DEPENDS "${web}/pre.js;${web}/shell.html")
+endif()

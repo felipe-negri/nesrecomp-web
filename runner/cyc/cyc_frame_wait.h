@@ -3,6 +3,9 @@
  * returns immediately. No simulation state or process-wide timer settings. */
 #pragma once
 #include <SDL.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -34,6 +37,9 @@ static inline void cyc_frame_wait_until(CycFrameWait *w,Uint64 deadline,Uint64 f
             if(due.QuadPart&&SetWaitableTimer(w->timer,&due,0,NULL,NULL,FALSE)&&WaitForSingleObject(w->timer,INFINITE)==WAIT_OBJECT_0)continue;
         }
         Uint32 ms=(Uint32)(left*1000/frequency);if(ms)SDL_Delay(ms);
+#elif defined(__EMSCRIPTEN__)
+        /* the browser's event loop runs only while the program sleeps (Asyncify) */
+        (void)w;emscripten_sleep((unsigned)(left*1000/frequency));return;
 #else
         (void)w;Uint64 ns=(Uint64)((left-tail)*1000000000.0/frequency);
         struct timespec pause={(time_t)(ns/1000000000),(long)(ns%1000000000)};
